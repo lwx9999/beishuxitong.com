@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=2.0">
+    <title>背书系统 · iPad 触控完整版</title>
+    <script src="https://cdn.bootcdn.net/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- 引入 Hammer.js 用于手势识别 -->
+    <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+    <style>
+        /* ===== 完整样式 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, "PingFang SC", "Helvetica Neue", "微软雅黑", sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f0f4ff 0%, #e6efff 100%);
+            min-height: 100vh;
+            padding: 20px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 36px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+            padding: 40px 32px;
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            color: #2d3748;
+            font-size: 42px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            letter-spacing: -0.3px;
+        }
+        
+        .header p {
+            color: #718096;
+            font-size: 18px;
+        }
+        
+        .reminder {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 16px 28px;
+            border-radius: 30px;
+            margin: 20px 0;
+            font-weight: 600;
+            display: inline-block;
+            font-size: 17px;
+            box-shadow: 0 8px 20px rgba(251, 191, 36, 0.2);
+        }
+        
+        /* 同步面板 */
+        .sync-panel {
+            background: #f8fafc;
+            border-radius: 32px;
+            padding: 30px;
+            margin-bottom: 35px;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        
+        .sync-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .sync-header h3 {
+            color: #2d3748;
+            font-size: 24px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .sync-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .sync-input-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .sync-input-group input {
+            flex: 1;
+            min-width: 250px;
+            padding: 15px 20px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            font-family: monospace;
+            font-size: 18px;
+        }
+        
+        .sync-input-group input:focus {
+            border-color: #ec4899;
+            box-shadow: 0 0 0 5px rgba(236, 72, 153, 0.15);
+        }
+        
+        .sync-tip {
+            margin-top: 10px;
+            color: #718096;
+            font-size: 16px;
+            padding: 8px 12px;
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        
+        .sync-tip.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .sync-tip.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .class-section {
+            margin-bottom: 40px;
+        }
+        
+        .class-tabs {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        
+        .class-tab {
+            padding: 18px 36px;
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 18px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.02);
+            min-height: 64px;
+            display: inline-flex;
+            align-items: center;
+        }
+        
+        .class-tab.active {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            border-color: #4f46e5;
+            box-shadow: 0 12px 30px rgba(79, 70, 229, 0.35);
+        }
+        
+        .add-class-btn {
+            padding: 18px 36px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-weight: 600;
+            font-size: 18px;
+            min-height: 64px;
+            box-shadow: 0 8px 18px rgba(16,185,129,0.25);
+            cursor: pointer;
+        }
+        
+        .control-panel {
+            background: #f8fafc;
+            border-radius: 32px;
+            padding: 35px;
+            margin-bottom: 40px;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        
+        .no-class-tip {
+            text-align: center;
+            color: #718096;
+            padding: 80px 0;
+            font-size: 22px;
+        }
+        
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .input-group label {
+            font-size: 16px;
+            color: #2d3748;
+            font-weight: 600;
+        }
+        
+        input, select, button {
+            padding: 18px 24px;
+            border-radius: 20px;
+            font-size: 17px;
+            border: 1px solid #e2e8f0;
+            outline: none;
+        }
+        
+        input:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 5px rgba(79, 70, 229, 0.15);
+        }
+        
+        .file-upload-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+            cursor: pointer;
+            height: 64px;
+        }
+        
+        .file-upload-input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            cursor: pointer;
+            z-index: 10;
+        }
+        
+        .file-upload-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            height: 100%;
+            padding: 0 20px;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            border-radius: 20px;
+            border: none;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        
+        .file-name {
+            margin-top: 8px;
+            font-size: 14px;
+            color: #718096;
+            padding: 8px 12px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            cursor: pointer;
+            font-weight: 600;
+            border: none;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        /* 按钮颜色类 - 完整保留 */
+        .btn-primary { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: white; }
+        .btn-success { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-warning { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+        .btn-danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+        .btn-info { background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; }
+        .btn-secondary { background: linear-gradient(135deg, #94a3b8, #64748b); color: white; }
+        .btn-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); color: white; }
+        .btn-sync { background: linear-gradient(135deg, #ec4899, #db2777); color: white; }
+
+        .stats-bar {
+            display: flex;
+            gap: 25px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-card {
+            flex: 1;
+            min-width: 140px;
+            background: white;
+            padding: 28px 16px;
+            border-radius: 26px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+            text-align: center;
+            border: 1px solid rgba(226, 232, 240, 0.5);
+        }
+        
+        .stat-card h4 {
+            font-size: 16px;
+            color: #718096;
+            margin-bottom: 12px;
+        }
+        
+        .stat-card .num {
+            font-size: 36px;
+            font-weight: 700;
+            color: #2d3748;
+        }
+        
+        /* 三栏状态卡片 */
+        .status-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 30px;
+            margin: 30px 0;
+        }
+        
+        .status-card, .now-card {
+            background: white;
+            border-radius: 36px;
+            padding: 30px 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.06);
+            border: 1px solid rgba(226, 232, 240, 0.6);
+            display: flex;
+            flex-direction: column;
+            max-height: 700px;
+        }
+        
+        .status-card h3, .now-card h3 {
+            font-size: 24px;
+            color: #2d3748;
+            margin-bottom: 20px;
+            padding: 0 10px 20px;
+            border-bottom: 2px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+        
+        .status-card h3 span, .now-card h3 span {
+            background: #f0f4ff;
+            color: #4f46e5;
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .student-list, .now-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 8px;
+            max-height: 450px;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        /* 卡片样式 - 带手势暗示 */
+        .student-item, .now-item {
+            display: flex;
+            align-items: center;
+            padding: 22px 20px;
+            background: #f8fafc;
+            margin-bottom: 16px;
+            border-radius: 28px;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(226, 232, 240, 0.5);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+            cursor: pointer;
+            touch-action: pan-y pinch-zoom;
+            user-select: none;
+            -webkit-touch-callout: none;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .now-item {
+            background: #fef3c7;
+            border-color: #f59e0b;
+        }
+        
+        /* 右滑提示 - 只对未背书卡片显示 */
+        .student-item[data-list="noRecite"]::after {
+            content: '⇢ 右划排队';
+            position: absolute;
+            right: -80px;
+            top: 0;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            background: linear-gradient(90deg, transparent, #4f46e5 40%);
+            color: white;
+            padding: 0 30px 0 40px;
+            font-weight: 600;
+            font-size: 16px;
+            border-radius: 28px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            z-index: 2;
+        }
+        
+        .student-item[data-list="noRecite"].swipe-ready::after {
+            opacity: 1;
+            right: 0;
+        }
+        
+        /* 上滑提示 - 只对排队卡片显示 */
+        .student-item[data-list="queue"]::after {
+            content: '⇡ 上滑背书';
+            position: absolute;
+            bottom: -60px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(0deg, #f59e0b, transparent);
+            color: white;
+            padding: 15px 0;
+            font-weight: 700;
+            font-size: 18px;
+            border-radius: 28px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            z-index: 2;
+        }
+        
+        .student-item[data-list="queue"].swipe-ready::after {
+            opacity: 1;
+            bottom: 0;
+        }
+        
+        .now-item::after {
+            content: '⇡ 上滑完成';
+            position: absolute;
+            bottom: -60px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(0deg, #10b981, transparent);
+            color: white;
+            padding: 15px 0;
+            font-weight: 700;
+            font-size: 18px;
+            border-radius: 28px;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            z-index: 2;
+        }
+        
+        .now-item.swipe-ready::after {
+            opacity: 1;
+            bottom: 0;
+        }
+        
+        /* 复选框和按钮区域 */
+        .batch-checkbox input {
+            width: 24px;
+            height: 24px;
+            margin-right: 10px;
+            cursor: pointer;
+        }
+        
+        .student-info {
+            flex: 1;
+            margin-left: 10px;
+        }
+        
+        .student-name {
+            font-weight: 700;
+            color: #2d3748;
+            font-size: 18px;
+            margin-bottom: 4px;
+        }
+        
+        .student-num {
+            font-size: 14px;
+            color: #718096;
+        }
+        
+        .student-remark {
+            font-size: 13px;
+            color: #4f46e5;
+            background: #e0e7ff;
+            padding: 4px 12px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 6px;
+        }
+        
+        .student-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        
+        .student-actions button {
+            padding: 12px 20px;
+            font-size: 15px;
+            border-radius: 30px;
+            min-width: 80px;
+        }
+        
+        /* 批量栏 */
+        .batch-bar {
+            background: #eef2ff;
+            padding: 20px 25px;
+            border-radius: 40px;
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            border: 1px solid #c7d2fe;
+            font-size: 18px;
+        }
+        
+        .batch-checkbox-all {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+        
+        .batch-checkbox-all input {
+            width: 24px;
+            height: 24px;
+        }
+        
+        .batch-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .batch-actions button {
+            padding: 14px 24px;
+            font-size: 16px;
+        }
+        
+        .batch-tip {
+            color: #4f46e5;
+            font-weight: 500;
+            margin-left: auto;
+            font-size: 17px;
+        }
+        
+        .search-box {
+            margin-bottom: 20px;
+            flex-shrink: 0;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 16px 20px;
+            border-radius: 30px;
+            border: 1px solid #e2e8f0;
+            font-size: 17px;
+        }
+        
+        .search-box input:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 5px rgba(79, 70, 229, 0.15);
+        }
+        
+        /* 随机抽取面板 */
+        .random-panel {
+            background: #f8fafc;
+            border-radius: 36px;
+            padding: 35px;
+            margin: 30px 0;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        
+        .random-left, .random-right {
+            background: white;
+            border-radius: 28px;
+            padding: 28px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.02);
+        }
+        
+        .random-left h4, .random-right h4 {
+            font-size: 22px;
+            margin-bottom: 20px;
+            color: #2d3748;
+        }
+        
+        .random-student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 22px;
+            background: #f9f9fc;
+            border-radius: 26px;
+            margin-bottom: 12px;
+            border: 1px solid #eef2f6;
+        }
+        
+        .random-add-btn {
+            padding: 12px 28px;
+            background: #10b981;
+            color: white;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .random-add-btn:hover {
+            background: #059669;
+        }
+        
+        .random-add-btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+        
+        .random-right-top {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .random-right-top input {
+            width: 100px;
+            text-align: center;
+            padding: 14px;
+            font-size: 18px;
+        }
+        
+        .random-drawn-list {
+            max-height: 250px;
+            overflow-y: auto;
+            margin: 15px 0;
+            background: #f1f5f9;
+            border-radius: 20px;
+            padding: 18px;
+        }
+        
+        .random-drawn-tag {
+            background: #4f46e5;
+            color: white;
+            padding: 12px 25px;
+            border-radius: 40px;
+            font-size: 16px;
+            display: inline-block;
+            margin: 5px;
+        }
+        
+        /* 记录区 */
+        .record-section {
+            background: #f8fafc;
+            border-radius: 32px;
+            padding: 30px;
+            margin: 35px 0;
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+        
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .record-header h3 {
+            color: #2d3748;
+            font-size: 24px;
+            font-weight: 700;
+        }
+        
+        .record-tabs {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        .record-tab {
+            padding: 14px 28px;
+            background: #e2e8f0;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .record-tab.active {
+            background: #4f46e5;
+            color: white;
+        }
+        
+        .record-content {
+            max-height: 350px;
+            overflow-y: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 24px;
+            border: 1px solid rgba(226, 232, 240, 0.5);
+            font-size: 16px;
+            line-height: 1.8;
+        }
+        
+        .end-task-btn {
+            width: 100%;
+            padding: 28px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 24px;
+            font-weight: 700;
+            margin-top: 40px;
+            transition: all 0.2s ease;
+        }
+        
+        .end-task-btn:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(239, 68, 68, 0.3);
+        }
+        
+        .empty-tip, .empty-tip-now {
+            text-align: center;
+            color: #a0aec0;
+            padding: 60px 0;
+            font-size: 18px;
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 1024px) {
+            .status-section {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 768px) {
+            .status-section {
+                grid-template-columns: 1fr;
+            }
+            .container { padding: 20px; }
+            .header h1 { font-size: 36px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 背书系统 · iPad 触控完整版</h1>
+            <p id="headerDesc">右划卡片加入排队 · 上滑卡片开始背书 · 批量管理功能完备</p>
+        </div>
+        
+        <div id="reminderBox" style="text-align: center; margin-bottom: 20px;"></div>
+        
+        <!-- 同步面板 -->
+        <div class="sync-panel" id="syncPanel">
+            <div class="sync-header">
+                <h3>🔄 跨设备数据同步</h3>
+                <div class="sync-buttons">
+                    <button class="btn-purple" id="generateSyncKeyBtn">🔑 生成同步密钥</button>
+                    <button class="btn-sync" id="showSyncInputBtn">📱 同步数据</button>
+                </div>
+            </div>
+            <div id="syncInputArea" style="display: none;">
+                <div class="sync-input-group">
+                    <input type="text" id="syncKeyInput" placeholder="请输入同步密钥..." autocomplete="off">
+                    <button class="btn-success" id="importSyncKeyBtn">导入</button>
+                    <button class="btn-secondary" id="cancelSyncBtn">取消</button>
+                </div>
+                <div class="sync-tip">提示：粘贴从另一台设备生成的密钥，可选择覆盖或合并数据</div>
+                <div id="syncConfirmArea" style="display: none; margin-top: 15px;">
+                    <div class="sync-tip" id="syncPreviewInfo"></div>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <button class="btn-primary" id="confirmOverwriteSync">覆盖当前数据</button>
+                        <button class="btn-info" id="confirmMergeSync">合并数据</button>
+                        <button class="btn-secondary" id="cancelConfirmSync">取消</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="class-section">
+            <div class="class-tabs" id="classTabs">
+                <button class="add-class-btn" id="addClassBtn">+ 新增班级</button>
+            </div>
+        </div>
+        <div class="no-class-tip" id="noClassTip">暂无班级，请点击上方「新增班级」按钮创建第一个班级</div>
+        <div class="control-panel" id="controlPanel">
+            <div class="input-grid">
+                <div class="input-group"><label>学生姓名</label><input type="text" id="studentName" placeholder="请输入学生姓名" autocomplete="off"></div>
+                <div class="input-group"><label>自定义学号（可选）</label><input type="number" id="customNum" placeholder="留空自动编号" autocomplete="off"></div>
+                <div class="input-group"><label>Excel导入</label><div class="file-upload-wrapper"><input type="file" id="excelFile" accept=".xlsx,.xls" class="file-upload-input"><button type="button" class="file-upload-btn">📤 选择Excel文件</button><div class="file-name" id="fileName">未选择文件</div></div></div>
+            </div>
+            <div class="btn-group">
+                <button class="btn-primary" id="addStudentBtn">手动添加</button>
+                <button class="btn-success" id="importExcelBtn">导入Excel</button>
+                <button class="btn-info" id="exportExcelBtn">导出数据</button>
+                <button class="btn-warning" id="resetBtn">重置班级</button>
+                <button class="btn-danger" id="clearAllBtn">清空所有</button>
+            </div>
+            <div class="stats-bar">
+                <div class="stat-card"><h4>总人数</h4><div class="num" id="totalNum">0</div></div>
+                <div class="stat-card"><h4>未背书</h4><div class="num" id="noReciteNum">0</div></div>
+                <div class="stat-card"><h4>排队中</h4><div class="num" id="queueNum">0</div></div>
+                <div class="stat-card"><h4>正在背书</h4><div class="num" id="recitingNum">0</div></div>
+                <div class="stat-card"><h4>已完成</h4><div class="num" id="doneNum">0</div></div>
+            </div>
+        </div>
+        
+        <!-- 随机抽取面板 -->
+        <div class="random-panel" id="randomPanel" style="display: none;">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px;">
+                <div class="random-left">
+                    <h4>📋 所有未背书学生 <span id="randomLeftCount"></span></h4>
+                    <div id="randomLeftList" style="max-height: 300px; overflow-y: auto;"></div>
+                </div>
+                <div class="random-right">
+                    <div class="random-right-top">
+                        <h4>🎲 抽取设置</h4>
+                        <input type="number" id="randomCountInput" min="1" value="1" placeholder="人数">
+                        <button class="btn-purple" id="doRandomBtn">开始抽取</button>
+                        <button class="btn-success" id="replaceByRandomBtn">✅ 替换未背书</button>
+                    </div>
+                    <div><strong>已抽取名单</strong> <span id="drawnCount">0</span></div>
+                    <div class="random-drawn-list" id="randomDrawnList"></div>
+                    <button class="btn-danger" id="clearDrawnBtn">清空抽取</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 正在背书 -->
+        <div class="status-now" id="statusNow" style="display: none;">
+            <div class="now-card">
+                <h3>正在背书 <span id="recitingCount">0人</span></h3>
+                <div class="now-list" id="recitingList"></div>
+            </div>
+        </div>
+        
+        <!-- 三栏状态 + 批量操作栏 -->
+        <div class="status-section" id="statusSection" style="display: none;">
+            <div class="status-card">
+                <h3>未背书 <span id="noReciteCount">0人</span></h3>
+                <div class="search-box"><input type="text" id="searchNoRecite" placeholder="搜索姓名/学号"></div>
+                <div id="batchBarNoRecite" class="batch-bar" style="display: none;">
+                    <div class="batch-checkbox-all"><input type="checkbox" id="checkAllNoRecite"> 全选</div>
+                    <div class="batch-actions">
+                        <button class="btn-info batch-to-queue" data-type="noRecite">加入排队</button>
+                        <button class="btn-warning batch-to-reciting" data-type="noRecite">开始背书</button>
+                        <button class="btn-success batch-to-done" data-type="noRecite">标记完成</button>
+                        <button class="btn-danger batch-delete" data-type="noRecite">批量删除</button>
+                    </div>
+                    <span class="batch-tip" id="batchTipNoRecite">已选择 0 人</span>
+                </div>
+                <div class="student-list" id="noReciteList" data-list="noRecite"></div>
+            </div>
+            <div class="status-card">
+                <h3>排队中 <span id="queueCount">0人</span></h3>
+                <div class="search-box"><input type="text" id="searchQueue" placeholder="搜索姓名/学号"></div>
+                <div id="batchBarQueue" class="batch-bar" style="display: none;">
+                    <div class="batch-checkbox-all"><input type="checkbox" id="checkAllQueue"> 全选</div>
+                    <div class="batch-actions">
+                        <button class="btn-secondary batch-to-norecite" data-type="queue">回到未背书</button>
+                        <button class="btn-warning batch-to-reciting" data-type="queue">开始背书</button>
+                        <button class="btn-success batch-to-done" data-type="queue">标记完成</button>
+                        <button class="btn-danger batch-delete" data-type="queue">批量删除</button>
+                    </div>
+                    <span class="batch-tip" id="batchTipQueue">已选择 0 人</span>
+                </div>
+                <div class="student-list" id="queueList" data-list="queue"></div>
+            </div>
+            <div class="status-card">
+                <h3>已完成 <span id="doneCount">0人</span></h3>
+                <div class="search-box"><input type="text" id="searchDone" placeholder="搜索姓名/学号"></div>
+                <div id="batchBarDone" class="batch-bar" style="display: none;">
+                    <div class="batch-checkbox-all"><input type="checkbox" id="checkAllDone"> 全选</div>
+                    <div class="batch-actions">
+                        <button class="btn-secondary batch-to-norecite" data-type="done">回到未背书</button>
+                        <button class="btn-danger batch-delete" data-type="done">批量删除</button>
+                    </div>
+                    <span class="batch-tip" id="batchTipDone">已选择 0 人</span>
+                </div>
+                <div class="student-list" id="doneList"></div>
+            </div>
+        </div>
+        
+        <!-- 记录区 -->
+        <div class="record-section" id="recordSection" style="display: none;">
+            <div class="record-header">
+                <h3>📜 背书记录</h3>
+                <div class="record-header-actions">
+                    <button class="btn-danger" id="clearRecordsBtn">清空所有记录</button>
+                </div>
+            </div>
+            <div class="record-tabs" id="recordTabs"></div>
+            <div class="record-content" id="recordContent"></div>
+        </div>
+        
+        <button class="end-task-btn" id="endTaskBtn" style="display: none;">🚩 结束当日背书任务</button>
+    </div>
+
+    <script>
+        (function() {
+            // 数据存储
+            let classData = JSON.parse(localStorage.getItem('背书系统数据')) || {};
+            let recordData = JSON.parse(localStorage.getItem('背书记录数据')) || {};
+            let currentClass = "";
+            let currentRecordId = "";
+            let pendingSyncData = null;
+            let drawnStudents = [];
+            
+            // 批量选择状态
+            let selectedNoRecite = new Set();
+            let selectedQueue = new Set();
+            let selectedDone = new Set();
+            
+            // DOM 元素
+            const classTabs = document.getElementById("classTabs");
+            const addClassBtn = document.getElementById("addClassBtn");
+            const studentName = document.getElementById("studentName");
+            const customNum = document.getElementById("customNum");
+            const addStudentBtn = document.getElementById("addStudentBtn");
+            const excelFile = document.getElementById("excelFile");
+            const fileName = document.getElementById("fileName");
+            const importExcelBtn = document.getElementById("importExcelBtn");
+            const exportExcelBtn = document.getElementById("exportExcelBtn");
+            const resetBtn = document.getElementById("resetBtn");
+            const clearAllBtn = document.getElementById("clearAllBtn");
+            const noClassTip = document.getElementById("noClassTip");
+            const controlPanel = document.getElementById("controlPanel");
+            const statusNow = document.getElementById("statusNow");
+            const statusSection = document.getElementById("statusSection");
+            const reminderBox = document.getElementById("reminderBox");
+            const recordSection = document.getElementById("recordSection");
+            const recordTabs = document.getElementById("recordTabs");
+            const recordContent = document.getElementById("recordContent");
+            const clearRecordsBtn = document.getElementById("clearRecordsBtn");
+            const endTaskBtn = document.getElementById("endTaskBtn");
+            
+            // 同步相关
+            const generateSyncKeyBtn = document.getElementById("generateSyncKeyBtn");
+            const showSyncInputBtn = document.getElementById("showSyncInputBtn");
+            const syncInputArea = document.getElementById("syncInputArea");
+            const syncKeyInput = document.getElementById("syncKeyInput");
+            const importSyncKeyBtn = document.getElementById("importSyncKeyBtn");
+            const cancelSyncBtn = document.getElementById("cancelSyncBtn");
+            const syncConfirmArea = document.getElementById("syncConfirmArea");
+            const syncPreviewInfo = document.getElementById("syncPreviewInfo");
+            const confirmOverwriteSync = document.getElementById("confirmOverwriteSync");
+            const confirmMergeSync = document.getElementById("confirmMergeSync");
+            const cancelConfirmSync = document.getElementById("cancelConfirmSync");
+            
+            // 随机抽取
+            const randomPanel = document.getElementById("randomPanel");
+            const randomLeftList = document.getElementById("randomLeftList");
+            const randomCountInput = document.getElementById("randomCountInput");
+            const doRandomBtn = document.getElementById("doRandomBtn");
+            const replaceByRandomBtn = document.getElementById("replaceByRandomBtn");
+            const randomDrawnList = document.getElementById("randomDrawnList");
+            const clearDrawnBtn = document.getElementById("clearDrawnBtn");
+            const randomLeftCount = document.getElementById("randomLeftCount");
+            const drawnCountSpan = document.getElementById("drawnCount");
+            
+            // 列表容器
+            const noReciteList = document.getElementById("noReciteList");
+            const queueList = document.getElementById("queueList");
+            const recitingList = document.getElementById("recitingList");
+            const doneList = document.getElementById("doneList");
+            const searchNoRecite = document.getElementById("searchNoRecite");
+            const searchQueue = document.getElementById("searchQueue");
+            const searchDone = document.getElementById("searchDone");
+            
+            // 统计显示
+            const totalNum = document.getElementById("totalNum");
+            const noReciteNum = document.getElementById("noReciteNum");
+            const queueNum = document.getElementById("queueNum");
+            const recitingNum = document.getElementById("recitingNum");
+            const doneNum = document.getElementById("doneNum");
+            const noReciteCount = document.getElementById("noReciteCount");
+            const queueCount = document.getElementById("queueCount");
+            const recitingCount = document.getElementById("recitingCount");
+            const doneCount = document.getElementById("doneCount");
+
+            // 批量栏
+            const batchBarNoRecite = document.getElementById('batchBarNoRecite');
+            const batchBarQueue = document.getElementById('batchBarQueue');
+            const batchBarDone = document.getElementById('batchBarDone');
+            const checkAllNoRecite = document.getElementById('checkAllNoRecite');
+            const checkAllQueue = document.getElementById('checkAllQueue');
+            const checkAllDone = document.getElementById('checkAllDone');
+            const batchTipNoRecite = document.getElementById('batchTipNoRecite');
+            const batchTipQueue = document.getElementById('batchTipQueue');
+            const batchTipDone = document.getElementById('batchTipDone');
+
+            // ========== 工具函数 ==========
+            function saveData() { 
+                localStorage.setItem('背书系统数据', JSON.stringify(classData)); 
+                localStorage.setItem('背书记录数据', JSON.stringify(recordData)); 
+            }
+
+            function sortByNum(arr) { 
+                return arr.sort((a,b) => a.num - b.num); 
+            }
+
+            // ========== 手势绑定 ==========
+            function attachSwipeGestures() {
+                // 清除所有已存在的 Hammer 实例
+                document.querySelectorAll('.student-item, .now-item').forEach(card => {
+                    if (card.hammer) card.hammer.destroy();
+                });
+
+                // 为未背书卡片绑定右划
+                document.querySelectorAll('#noReciteList .student-item').forEach(card => {
+                    const mc = new Hammer(card);
+                    card.hammer = mc;
+                    
+                    mc.on('swiperight', (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        
+                        // 视觉反馈
+                        card.classList.add('swipe-ready');
+                        setTimeout(() => card.classList.remove('swipe-ready'), 200);
+                        
+                        // 获取学生信息
+                        const numEl = card.querySelector('.student-num');
+                        const nameEl = card.querySelector('.student-name');
+                        if (!numEl || !nameEl) return;
+                        
+                        const numMatch = numEl.textContent.match(/\d+/);
+                        if (!numMatch) return;
+                        
+                        const num = parseInt(numMatch[0]);
+                        const name = nameEl.textContent.trim();
+                        
+                        // 执行加入排队
+                        handleStudentActionByNum('noRecite', 'toQueue', num, name);
+                    });
+                });
+
+                // 为排队卡片绑定上滑
+                document.querySelectorAll('#queueList .student-item').forEach(card => {
+                    const mc = new Hammer(card);
+                    card.hammer = mc;
+                    
+                    mc.on('swipeup', (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        
+                        card.classList.add('swipe-ready');
+                        setTimeout(() => card.classList.remove('swipe-ready'), 200);
+                        
+                        const numEl = card.querySelector('.student-num');
+                        const nameEl = card.querySelector('.student-name');
+                        if (!numEl || !nameEl) return;
+                        
+                        const numMatch = numEl.textContent.match(/\d+/);
+                        if (!numMatch) return;
+                        
+                        const num = parseInt(numMatch[0]);
+                        const name = nameEl.textContent.trim();
+                        
+                        // 执行开始背书
+                        handleStudentActionByNum('queue', 'toReciting', num, name);
+                    });
+                });
+
+                // 为正在背书卡片绑定上滑完成
+                document.querySelectorAll('#recitingList .now-item').forEach(card => {
+                    const mc = new Hammer(card);
+                    card.hammer = mc;
+                    
+                    mc.on('swipeup', (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        
+                        card.classList.add('swipe-ready');
+                        setTimeout(() => card.classList.remove('swipe-ready'), 200);
+                        
+                        const numEl = card.querySelector('.student-num');
+                        const nameEl = card.querySelector('.student-name');
+                        if (!numEl || !nameEl) return;
+                        
+                        const numMatch = numEl.textContent.match(/\d+/);
+                        if (!numMatch) return;
+                        
+                        const num = parseInt(numMatch[0]);
+                        const name = nameEl.textContent.trim();
+                        
+                        // 执行标记完成
+                        handleStudentActionByNum('reciting', 'toDone', num, name);
+                    });
+                });
+            }
+
+            // ========== 核心操作函数 ==========
+            function handleStudentActionByNum(fromType, action, num, name) {
+                if (!currentClass) return;
+                
+                const classInfo = classData[currentClass];
+                const sourceArray = classInfo[fromType];
+                const studentIndex = sourceArray.findIndex(s => s.num === num && s.name === name);
+                
+                if (studentIndex === -1) return;
+                
+                const student = sourceArray[studentIndex];
+
+                if (action === 'delete') {
+                    if (!confirm(`删除${student.name}？`)) return;
+                    sourceArray.splice(studentIndex, 1);
+                } else if (action === 'remark') {
+                    let remark = prompt("请输入备注文字", student.remark || "");
+                    if (remark !== null) student.remark = remark.trim() || undefined;
+                } else {
+                    let toType = '';
+                    if (action === 'toNoRecite') toType = 'noRecite';
+                    else if (action === 'toQueue') toType = 'queue';
+                    else if (action === 'toReciting') toType = 'reciting';
+                    else if (action === 'toDone') toType = 'done';
+                    
+                    if (toType) {
+                        sourceArray.splice(studentIndex, 1);
+                        classInfo[toType].push(student);
+                    }
+                }
+                
+                // 排序所有列表
+                classInfo.noRecite = sortByNum(classInfo.noRecite);
+                classInfo.queue = sortByNum(classInfo.queue);
+                classInfo.reciting = sortByNum(classInfo.reciting);
+                classInfo.done = sortByNum(classInfo.done);
+                
+                saveData();
+                renderStudentList();
+                updateStats();
+                checkReminder();
+                renderRandomPanel();
+            }
+
+            // ========== 渲染函数 ==========
+            function renderClassTabs() {
+                while (classTabs.children.length > 1) {
+                    classTabs.removeChild(classTabs.children[0]);
+                }
+                
+                Object.keys(classData).forEach(cls => {
+                    const tab = document.createElement("div");
+                    tab.className = `class-tab ${cls === currentClass ? 'active' : ''}`;
+                    tab.dataset.class = cls;
+                    tab.textContent = cls;
+                    classTabs.insertBefore(tab, addClassBtn);
+                });
+            }
+
+            function checkClassExists() {
+                const hasClass = Object.keys(classData).length > 0;
+                noClassTip.style.display = hasClass ? 'none' : 'block';
+                controlPanel.style.display = hasClass ? 'block' : 'none';
+                statusNow.style.display = hasClass ? 'block' : 'none';
+                statusSection.style.display = hasClass ? 'grid' : 'none';
+                recordSection.style.display = hasClass ? 'block' : 'none';
+                endTaskBtn.style.display = hasClass ? 'block' : 'none';
+                randomPanel.style.display = hasClass ? 'block' : 'none';
+            }
+
+            function renderStudentList() {
+                if (!currentClass) return;
+                
+                const classInfo = classData[currentClass];
+                classInfo.noRecite = sortByNum(classInfo.noRecite);
+                classInfo.queue = sortByNum(classInfo.queue);
+                classInfo.reciting = sortByNum(classInfo.reciting);
+                classInfo.done = sortByNum(classInfo.done);
+
+                const filter = (list, search) => list.filter(item => 
+                    item.name.toLowerCase().includes(search.toLowerCase()) || 
+                    item.num.toString().includes(search)
+                );
+
+                const noFilter = filter(classInfo.noRecite, searchNoRecite.value);
+                const queueFilter = filter(classInfo.queue, searchQueue.value);
+                const doneFilter = filter(classInfo.done, searchDone.value);
+
+                // 渲染未背书（带复选框）
+                renderListWithCheckbox(noReciteList, noFilter, classInfo.noRecite, 'noRecite', [
+                    { text: '加入排队', action: 'toQueue', cls: 'btn-info' },
+                    { text: '开始背书', action: 'toReciting', cls: 'btn-warning' },
+                    { text: '标记完成', action: 'toDone', cls: 'btn-success' },
+                    { text: '删除', action: 'delete', cls: 'btn-danger' }
+                ], 'empty-tip', '暂无未背书学生');
+                
+                // 渲染排队（带复选框）
+                renderListWithCheckbox(queueList, queueFilter, classInfo.queue, 'queue', [
+                    { text: '回到未背书', action: 'toNoRecite', cls: 'btn-secondary' },
+                    { text: '开始背书', action: 'toReciting', cls: 'btn-warning' },
+                    { text: '标记完成', action: 'toDone', cls: 'btn-success' },
+                    { text: '删除', action: 'delete', cls: 'btn-danger' }
+                ], 'empty-tip', '暂无排队学生');
+                
+                // 渲染正在背书（无复选框，特殊样式）
+                renderList(recitingList, classInfo.reciting, 'reciting', [
+                    { text: '回到排队', action: 'toQueue', cls: 'btn-info' },
+                    { text: '标记完成', action: 'toDone', cls: 'btn-success' },
+                    { text: '删除', action: 'delete', cls: 'btn-danger' },
+                    { text: '备注', action: 'remark', cls: 'btn-secondary' }
+                ], 'empty-tip-now', '暂无正在背书学生');
+                
+                // 渲染已完成（带复选框）
+                renderListWithCheckbox(doneList, doneFilter, classInfo.done, 'done', [
+                    { text: '回到未背书', action: 'toNoRecite', cls: 'btn-secondary' },
+                    { text: '删除', action: 'delete', cls: 'btn-danger' }
+                ], 'empty-tip', '暂无已完成学生');
+
+                // 更新批量栏
+                updateBatchUI('noRecite');
+                updateBatchUI('queue');
+                updateBatchUI('done');
+                
+                // 绑定手势
+                attachSwipeGestures();
+            }
+
+            function renderListWithCheckbox(container, filteredData, fullData, type, actions, emptyClass, emptyText) {
+                if (!filteredData.length) {
+                    container.innerHTML = `<div class="${emptyClass}">${emptyText}</div>`;
+                    return;
+                }
+                
+                container.innerHTML = '';
+                const selectedSet = type === 'noRecite' ? selectedNoRecite : (type === 'queue' ? selectedQueue : selectedDone);
+                
+                filteredData.forEach((item) => {
+                    const div = document.createElement("div");
+                    div.className = 'student-item';
+                    div.setAttribute('data-list', type);
+                    
+                    const checked = selectedSet.has(item.num) ? 'checked' : '';
+                    
+                    div.innerHTML = `
+                        <div class="batch-checkbox">
+                            <input type="checkbox" class="student-checkbox" value="${type}|${item.num}" ${checked}>
+                        </div>
+                        <div class="student-info">
+                            <div class="student-name">${item.name}</div>
+                            <div class="student-num">学号：${item.num}</div>
+                            ${item.remark ? `<span class="student-remark">📝 ${item.remark}</span>` : ''}
+                        </div>
+                        <div class="student-actions">
+                            ${actions.map(act => `<button class="${act.cls}" data-action="${act.action}" data-num="${item.num}" data-name="${item.name}">${act.text}</button>`).join('')}
+                        </div>
+                    `;
+                    
+                    // 按钮事件
+                    div.querySelectorAll('button').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const action = e.target.dataset.action;
+                            const num = parseInt(e.target.dataset.num);
+                            const name = e.target.dataset.name;
+                            handleStudentActionByNum(type, action, num, name);
+                        });
+                    });
+                    
+                    // 复选框事件
+                    const cb = div.querySelector('.student-checkbox');
+                    cb.addEventListener('change', function(e) {
+                        e.stopPropagation();
+                        const [cbType, cbNumStr] = this.value.split('|');
+                        const cbNum = parseInt(cbNumStr);
+                        
+                        if (this.checked) {
+                            if (cbType === 'noRecite') selectedNoRecite.add(cbNum);
+                            else if (cbType === 'queue') selectedQueue.add(cbNum);
+                            else if (cbType === 'done') selectedDone.add(cbNum);
+                        } else {
+                            if (cbType === 'noRecite') selectedNoRecite.delete(cbNum);
+                            else if (cbType === 'queue') selectedQueue.delete(cbNum);
+                            else if (cbType === 'done') selectedDone.delete(cbNum);
+                        }
+                        
+                        updateBatchUI(cbType);
+                    });
+                    
+                    container.appendChild(div);
+                });
+            }
+
+            function renderList(container, data, type, actions, emptyClass, emptyText) {
+                if (!data.length) {
+                    container.innerHTML = `<div class="${emptyClass}">${emptyText}</div>`;
+                    return;
+                }
+                
+                container.innerHTML = '';
+                
+                data.forEach((item) => {
+                    const div = document.createElement("div");
+                    div.className = type === 'reciting' ? 'now-item' : 'student-item';
+                    
+                    let remarkHtml = item.remark ? `<span class="student-remark">📝 ${item.remark}</span>` : '';
+                    
+                    div.innerHTML = `
+                        <div class="student-info">
+                            <div class="student-name">${item.name}</div>
+                            <div class="student-num">学号：${item.num}</div>
+                            ${remarkHtml}
+                        </div>
+                        <div class="student-actions">
+                            ${actions.map(act => `<button class="${act.cls}" data-action="${act.action}" data-num="${item.num}" data-name="${item.name}">${act.text}</button>`).join('')}
+                        </div>
+                    `;
+                    
+                    div.querySelectorAll('button').forEach(btn => {
+                        btn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            const action = e.target.dataset.action;
+                            const num = parseInt(e.target.dataset.num);
+                            const name = e.target.dataset.name;
+                            handleStudentActionByNum(type, action, num, name);
+                        });
+                    });
+                    
+                    container.appendChild(div);
+                });
+            }
+
+            function updateStats() { 
+                if (!currentClass) { 
+                    totalNum.textContent = '0';
+                    noReciteNum.textContent = '0';
+                    queueNum.textContent = '0';
+                    recitingNum.textContent = '0';
+                    doneNum.textContent = '0';
+                    noReciteCount.textContent = '0人';
+                    queueCount.textContent = '0人';
+                    recitingCount.textContent = '0人';
+                    doneCount.textContent = '0人';
+                    return; 
+                }
+                
+                const c = classData[currentClass];
+                totalNum.textContent = c.noRecite.length + c.queue.length + c.reciting.length + c.done.length;
+                noReciteNum.textContent = c.noRecite.length; 
+                queueNum.textContent = c.queue.length; 
+                recitingNum.textContent = c.reciting.length; 
+                doneNum.textContent = c.done.length;
+                noReciteCount.textContent = c.noRecite.length + '人'; 
+                queueCount.textContent = c.queue.length + '人'; 
+                recitingCount.textContent = c.reciting.length + '人'; 
+                doneCount.textContent = c.done.length + '人';
+            }
+
+            function checkReminder() { 
+                reminderBox.innerHTML = ''; 
+                if (!currentClass) return; 
+                
+                const n = classData[currentClass].noRecite.length; 
+                if (n > 0) { 
+                    let d = document.createElement("div"); 
+                    d.className = "reminder"; 
+                    d.textContent = `⚠️ 当前有${n}名学生未开始背书`; 
+                    reminderBox.appendChild(d); 
+                } 
+            }
+
+            function updateBatchUI(type) {
+                let set, tipSpan, checkAll;
+                
+                if (type === 'noRecite') {
+                    set = selectedNoRecite;
+                    tipSpan = batchTipNoRecite;
+                    checkAll = checkAllNoRecite;
+                } else if (type === 'queue') {
+                    set = selectedQueue;
+                    tipSpan = batchTipQueue;
+                    checkAll = checkAllQueue;
+                } else {
+                    set = selectedDone;
+                    tipSpan = batchTipDone;
+                    checkAll = checkAllDone;
+                }
+                
+                const count = set.size;
+                tipSpan.textContent = `已选择 ${count} 人`;
+                
+                if (checkAll && currentClass) {
+                    const classInfo = classData[currentClass];
+                    const total = type === 'noRecite' ? classInfo.noRecite.length : 
+                                 (type === 'queue' ? classInfo.queue.length : classInfo.done.length);
+                    checkAll.checked = total > 0 && count === total;
+                    checkAll.indeterminate = count > 0 && count < total;
+                }
+                
+                const bar = type === 'noRecite' ? batchBarNoRecite : 
+                           (type === 'queue' ? batchBarQueue : batchBarDone);
+                bar.style.display = count > 0 ? 'flex' : 'none';
+            }
+
+            // ========== 批量操作 ==========
+            function batchTransfer(fromType, toType) {
+                if (!currentClass) return;
+                
+                const classInfo = classData[currentClass];
+                const set = fromType === 'noRecite' ? selectedNoRecite : 
+                           (fromType === 'queue' ? selectedQueue : selectedDone);
+                
+                if (set.size === 0) return;
+                
+                const sourceArray = classInfo[fromType];
+                const studentsToMove = sourceArray.filter(s => set.has(s.num));
+                
+                classInfo[fromType] = sourceArray.filter(s => !set.has(s.num));
+                classInfo[toType].push(...studentsToMove);
+                
+                classInfo[fromType] = sortByNum(classInfo[fromType]);
+                classInfo[toType] = sortByNum(classInfo[toType]);
+                
+                set.clear();
+                saveData();
+                renderStudentList();
+                updateStats();
+                checkReminder();
+                renderRandomPanel();
+            }
+
+            function batchDelete(type) {
+                if (!currentClass) return;
+                
+                const set = type === 'noRecite' ? selectedNoRecite : 
+                           (type === 'queue' ? selectedQueue : selectedDone);
+                
+                if (set.size === 0) return;
+                if (!confirm(`确定删除选中的 ${set.size} 名学生吗？`)) return;
+                
+                const classInfo = classData[currentClass];
+                classInfo[type] = classInfo[type].filter(s => !set.has(s.num));
+                classInfo[type] = sortByNum(classInfo[type]);
+                
+                set.clear();
+                saveData();
+                renderStudentList();
+                updateStats();
+                checkReminder();
+                renderRandomPanel();
+            }
+
+            function handleCheckAll(type, checked) {
+                if (!currentClass) return;
+                
+                const classInfo = classData[currentClass];
+                let list = [];
+                if (type === 'noRecite') list = classInfo.noRecite;
+                else if (type === 'queue') list = classInfo.queue;
+                else if (type === 'done') list = classInfo.done;
+                
+                const set = type === 'noRecite' ? selectedNoRecite : 
+                           (type === 'queue' ? selectedQueue : selectedDone);
+                
+                set.clear();
+                if (checked) {
+                    list.forEach(s => set.add(s.num));
+                }
+                
+                updateBatchUI(type);
+                renderStudentList();
+            }
+
+            // ========== 记录相关 ==========
+            function renderRecordTabs() { 
+                recordTabs.innerHTML = ''; 
+                
+                if (!currentClass || !recordData[currentClass]?.length) { 
+                    recordContent.innerHTML = '<div class="empty-tip">暂无记录</div>'; 
+                    return; 
+                }
+                
+                recordData[currentClass].forEach((r, i) => { 
+                    let tab = document.createElement('div'); 
+                    tab.className = `record-tab ${i === 0 ? 'active' : ''}`; 
+                    tab.dataset.recordId = r.id; 
+                    tab.textContent = r.customName || `${r.date} ${r.time}`; 
+                    
+                    tab.addEventListener('click', () => { 
+                        document.querySelectorAll('.record-tab').forEach(t => t.classList.remove('active')); 
+                        tab.classList.add('active'); 
+                        currentRecordId = r.id; 
+                        renderRecordContent(); 
+                    }); 
+                    
+                    recordTabs.appendChild(tab); 
+                });
+                
+                currentRecordId = recordData[currentClass][0].id; 
+                renderRecordContent();
+            }
+            
+            function renderRecordContent() { 
+                if (!currentClass || !recordData[currentClass]) return; 
+                
+                let rec = recordData[currentClass].find(r => r.id === currentRecordId); 
+                if (!rec) return; 
+                
+                let html = `<div><strong>班级 ${rec.className} ${rec.date} ${rec.time}</strong> 总${rec.total} 完成${rec.done} 未完成${rec.unfinished}</div>`;
+                
+                if (rec.picked?.length) {
+                    html += `<div><strong>抽取名单：</strong> ${rec.picked.map(p => `${p.name}(${p.num})`).join('、')}</div>`;
+                }
+                
+                html += `<br>✅已完成：${rec.details.done.map(d => `${d.name}(${d.num})`).join('、')}`;
+                
+                if (rec.details.noRecite?.length) {
+                    html += `<br>⏳未背书：${rec.details.noRecite.map(d => `${d.name}(${d.num})`).join('、')}`;
+                }
+                
+                if (rec.details.queue?.length) {
+                    html += `<br>🔄排队中：${rec.details.queue.map(d => `${d.name}(${d.num})`).join('、')}`;
+                }
+                
+                if (rec.details.reciting?.length) {
+                    html += `<br>📖正在背书：${rec.details.reciting.map(d => `${d.name}(${d.num})`).join('、')}`;
+                }
+                
+                recordContent.innerHTML = html;
+            }
+            
+            function clearRecords() { 
+                if (!currentClass) return; 
+                if (confirm(`清空${currentClass}记录？`)) { 
+                    delete recordData[currentClass]; 
+                    saveData(); 
+                    renderRecordTabs(); 
+                } 
+            }
+
+            // ========== 随机抽取 ==========
+            function renderRandomPanel() {
+                if (!currentClass) return;
+                
+                const noRecite = classData[currentClass]?.noRecite || [];
+                randomLeftCount.textContent = `(${noRecite.length}人)`;
+                randomLeftList.innerHTML = '';
+                
+                noRecite.forEach((stu, idx) => {
+                    const item = document.createElement('div');
+                    item.className = 'random-student-item';
+                    
+                    const alreadyDrawn = drawnStudents.some(d => d.num === stu.num && d.name === stu.name);
+                    
+                    item.innerHTML = `
+                        <span>${stu.name} (${stu.num})</span>
+                        <button class="random-add-btn" data-idx="${idx}" ${alreadyDrawn ? 'disabled' : ''}>
+                            ${alreadyDrawn ? '已抽取' : '➕加入抽取'}
+                        </button>
+                    `;
+                    
+                    item.querySelector('button')?.addEventListener('click', () => {
+                        if (!alreadyDrawn) {
+                            drawnStudents.push({ name: stu.name, num: stu.num });
+                            renderRandomPanel(); 
+                            renderDrawnList();
+                        }
+                    });
+                    
+                    randomLeftList.appendChild(item);
+                });
+                
+                renderDrawnList();
+            }
+
+            function renderDrawnList() {
+                randomDrawnList.innerHTML = drawnStudents.map(s => 
+                    `<span class="random-drawn-tag">${s.name}(${s.num})</span>`
+                ).join('');
+                drawnCountSpan.textContent = drawnStudents.length;
+            }
+
+            function doRandom() {
+                const noRecite = classData[currentClass]?.noRecite || [];
+                if (!noRecite.length) return alert('未背书列表为空');
+                
+                let count = parseInt(randomCountInput.value);
+                if (isNaN(count) || count < 1) count = 1;
+                
+                count = Math.min(count, noRecite.length);
+                const shuffled = [...noRecite].sort(() => Math.random() - 0.5);
+                const picked = shuffled.slice(0, count);
+                
+                picked.forEach(p => {
+                    drawnStudents.push({ name: p.name, num: p.num });
+                });
+                
+                renderRandomPanel(); 
+                renderDrawnList();
+            }
+
+            function replaceNoReciteByDrawn() {
+                if (!currentClass) return;
+                if (!drawnStudents.length) return alert('抽取名单为空，无法替换');
+                
+                const classInfo = classData[currentClass];
+                const uniqueDrawn = [];
+                const seen = new Set();
+                
+                drawnStudents.forEach(s => {
+                    const key = `${s.num}-${s.name}`;
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        uniqueDrawn.push({ ...s });
+                    }
+                });
+                
+                classInfo.noRecite = sortByNum(uniqueDrawn);
+                
+                if (classInfo.noRecite.length) {
+                    classInfo.maxNum = Math.max(...classInfo.noRecite.map(s => s.num));
+                }
+                
+                saveData();
+                renderStudentList(); 
+                updateStats(); 
+                checkReminder(); 
+                renderRandomPanel();
+                alert(`未背书列表已被抽取的 ${uniqueDrawn.length} 人替换。`);
+            }
+
+            function clearDrawn() { 
+                drawnStudents = []; 
+                renderRandomPanel(); 
+                renderDrawnList(); 
+            }
+
+            // ========== 班级管理 ==========
+            function addClass() {
+                const className = prompt("请输入新班级名称：");
+                if (className && className.trim() && !classData[className.trim()]) {
+                    const cls = className.trim();
+                    classData[cls] = { noRecite: [], queue: [], reciting: [], done: [], maxNum: 0 };
+                    currentClass = cls;
+                    saveData();
+                    renderClassTabs();
+                    checkClassExists();
+                    renderStudentList();
+                    updateStats();
+                    checkReminder();
+                    renderRandomPanel();
+                } else if (classData[className?.trim()]) {
+                    alert("班级已存在！");
+                } else if (!className?.trim()) {
+                    alert("班级名称不能为空！");
+                }
+            }
+
+            function addStudent() {
+                if (!currentClass) return alert("请先选择班级！");
+                
+                const name = studentName.value.trim();
+                if (!name) return alert("姓名不能为空！");
+                
+                const classInfo = classData[currentClass];
+                const num = customNum.value.trim() ? parseInt(customNum.value) : (classInfo.maxNum + 1);
+                
+                const exists = [...classInfo.noRecite, ...classInfo.queue, ...classInfo.reciting, ...classInfo.done]
+                    .some(s => s.num === num);
+                    
+                if (exists) return alert(`学号${num}已存在！`);
+                
+                classInfo.noRecite.push({ name, num });
+                classInfo.maxNum = Math.max(classInfo.maxNum, num);
+                classInfo.noRecite = sortByNum(classInfo.noRecite);
+                
+                saveData();
+                studentName.value = ""; 
+                customNum.value = "";
+                renderStudentList(); 
+                updateStats(); 
+                checkReminder(); 
+                renderRandomPanel();
+            }
+
+            function importExcel() {
+                if (!currentClass) return alert("请先选择班级！");
+                
+                const file = excelFile.files[0];
+                if (!file) return alert("请选择文件！");
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const json = XLSX.utils.sheet_to_json(sheet);
+                        
+                        if (!json.length) return alert("无数据");
+                        
+                        const classInfo = classData[currentClass];
+                        let success = 0, fail = 0;
+                        
+                        json.forEach(item => {
+                            const name = item.姓名 || item.名称 || item.学生姓名 || '';
+                            const numRaw = item.学号 || item.编号 || item.自定义学号 || '';
+                            
+                            if (!name.trim()) { 
+                                fail++; 
+                                return; 
+                            }
+                            
+                            const studentNum = numRaw ? parseInt(numRaw) : (classInfo.maxNum + 1 + success);
+                            
+                            const exists = [...classInfo.noRecite, ...classInfo.queue, ...classInfo.reciting, ...classInfo.done]
+                                .some(s => s.num === studentNum);
+                                
+                            if (exists) { 
+                                fail++; 
+                                return; 
+                            }
+                            
+                            classInfo.noRecite.push({ name: name.trim(), num: studentNum });
+                            classInfo.maxNum = Math.max(classInfo.maxNum, studentNum);
+                            success++;
+                        });
+                        
+                        classInfo.noRecite = sortByNum(classInfo.noRecite);
+                        saveData();
+                        renderStudentList(); 
+                        updateStats(); 
+                        checkReminder(); 
+                        renderRandomPanel();
+                        alert(`导入成功：${success}，失败：${fail}`);
+                        excelFile.value = ""; 
+                        fileName.textContent = "未选择文件";
+                    } catch (error) { 
+                        alert("解析失败: " + error.message); 
+                    }
+                };
+                
+                reader.readAsArrayBuffer(file);
+            }
+
+            function exportExcel() { 
+                if (!currentClass) return alert("请选择班级"); 
+                
+                const info = classData[currentClass]; 
+                const all = [
+                    ...info.noRecite.map(s => ({...s, 状态: '未背书'})), 
+                    ...info.queue.map(s => ({...s, 状态: '排队中'})), 
+                    ...info.reciting.map(s => ({...s, 状态: '正在背书'})), 
+                    ...info.done.map(s => ({...s, 状态: '已完成'}))
+                ].sort((a,b) => a.num - b.num); 
+                
+                if (!all.length) return alert("无数据"); 
+                
+                XLSX.writeFile(
+                    XLSX.utils.book_new(XLSX.utils.json_to_sheet(all), currentClass), 
+                    `${currentClass}_背书数据.xlsx`
+                ); 
+            }
+
+            function resetClass() {
+                if (!currentClass) return;
+                
+                if (!confirm(`重置【${currentClass}】？所有学生将回到未背书状态，排队/正在背书/已完成将被清空。`)) return;
+                
+                const classInfo = classData[currentClass];
+                const allStudents = [
+                    ...classInfo.noRecite,
+                    ...classInfo.queue,
+                    ...classInfo.reciting,
+                    ...classInfo.done
+                ];
+                
+                const uniqueMap = new Map();
+                allStudents.forEach(s => uniqueMap.set(s.num, s));
+                
+                classInfo.noRecite = sortByNum(Array.from(uniqueMap.values()));
+                classInfo.queue = [];
+                classInfo.reciting = [];
+                classInfo.done = [];
+                
+                if (classInfo.noRecite.length) {
+                    classInfo.maxNum = Math.max(...classInfo.noRecite.map(s => s.num));
+                } else {
+                    classInfo.maxNum = 0;
+                }
+                
+                drawnStudents = [];
+                clearAllSelections();
+                
+                saveData();
+                renderStudentList();
+                updateStats();
+                checkReminder();
+                renderRandomPanel();
+                alert("班级已重置，所有学生回到未背书。");
+            }
+
+            function clearAllSelections() {
+                selectedNoRecite.clear();
+                selectedQueue.clear();
+                selectedDone.clear();
+            }
+
+            function endTask() { 
+                if (!currentClass || !confirm(`结束【${currentClass}】今日任务？将保存当前状态快照，然后所有学生回到未背书。`)) return;
+                
+                const c = classData[currentClass];
+                const today = new Date(); 
+                const dateStr = `${today.getFullYear()}-${(today.getMonth()+1).toString().padStart(2,'0')}-${today.getDate().toString().padStart(2,'0')}`;
+                const timeStr = `${today.getHours().toString().padStart(2,'0')}:${today.getMinutes().toString().padStart(2,'0')}`;
+                const recordId = `${currentClass}_${dateStr}_${timeStr}`;
+                
+                const allStudents = [
+                    ...c.noRecite.map(s => ({...s})),
+                    ...c.queue.map(s => ({...s})),
+                    ...c.reciting.map(s => ({...s})),
+                    ...c.done.map(s => ({...s}))
+                ];
+                
+                const recordInfo = {
+                    className: currentClass, 
+                    date: dateStr, 
+                    time: timeStr,
+                    total: allStudents.length,
+                    done: c.done.length,
+                    unfinished: c.noRecite.length + c.queue.length + c.reciting.length,
+                    details: { 
+                        noRecite: c.noRecite.map(s => ({...s})), 
+                        queue: c.queue.map(s => ({...s})), 
+                        reciting: c.reciting.map(s => ({...s})), 
+                        done: c.done.map(s => ({...s})) 
+                    },
+                    picked: drawnStudents.slice()
+                };
+                
+                if (!recordData[currentClass]) recordData[currentClass] = [];
+                recordData[currentClass].unshift({ id: recordId, ...recordInfo });
+                
+                if (recordData[currentClass].length > 15) {
+                    recordData[currentClass] = recordData[currentClass].slice(0, 15);
+                }
+                
+                const uniqueMap = new Map();
+                allStudents.forEach(s => uniqueMap.set(s.num, s));
+                const newNoRecite = Array.from(uniqueMap.values());
+                
+                classData[currentClass] = { 
+                    noRecite: sortByNum(newNoRecite), 
+                    queue: [], 
+                    reciting: [], 
+                    done: [], 
+                    maxNum: Math.max(...newNoRecite.map(s => s.num), 0) 
+                };
+                
+                drawnStudents = [];
+                clearAllSelections();
+                
+                saveData();
+                renderStudentList(); 
+                updateStats(); 
+                checkReminder(); 
+                renderRecordTabs(); 
+                renderRandomPanel();
+                alert("任务结束，记录已保存，所有学生已回到未背书。");
+            }
+
+            // ========== 同步功能 ==========
+            function generateSyncKey() {
+                try {
+                    const syncData = {
+                        classData: classData,
+                        recordData: recordData,
+                        version: '1.0',
+                        timestamp: new Date().toISOString()
+                    };
+                    
+                    const jsonStr = JSON.stringify(syncData);
+                    const compressed = btoa(encodeURIComponent(jsonStr));
+                    
+                    navigator.clipboard.writeText(compressed).then(() => {
+                        alert('✅ 同步密钥已复制到剪贴板！');
+                    }).catch(() => {
+                        prompt('请手动复制下面的密钥：', compressed);
+                    });
+                } catch (error) {
+                    alert('生成密钥失败：' + error.message);
+                }
+            }
+
+            function parseSyncKey() {
+                const key = syncKeyInput.value.trim();
+                if (!key) {
+                    alert('请输入同步密钥');
+                    return;
+                }
+                
+                try {
+                    const jsonStr = decodeURIComponent(atob(key));
+                    const syncData = JSON.parse(jsonStr);
+                    
+                    if (!syncData.classData || !syncData.recordData) {
+                        throw new Error('无效的同步数据格式');
+                    }
+                    
+                    const classCount = Object.keys(syncData.classData).length;
+                    const recordCount = Object.keys(syncData.recordData).length;
+                    const currentClassCount = Object.keys(classData).length;
+                    
+                    syncPreviewInfo.innerHTML = `
+                        <strong>发现同步数据：</strong><br>
+                        📁 ${classCount} 个班级<br>
+                        📝 ${recordCount} 条背书记录<br>
+                        <span style="color: #4f46e5;">当前设备有 ${currentClassCount} 个班级</span><br>
+                        请选择同步方式：
+                    `;
+                    
+                    pendingSyncData = syncData;
+                    syncConfirmArea.style.display = "block";
+                } catch (error) {
+                    alert('❌ 密钥解析失败：' + error.message);
+                }
+            }
+
+            function applySyncData(mode) {
+                if (!pendingSyncData) return;
+                
+                try {
+                    if (mode === 'overwrite') {
+                        classData = pendingSyncData.classData;
+                        recordData = pendingSyncData.recordData;
+                        alert('✅ 已覆盖当前数据');
+                    } else {
+                        const mergedClassData = { ...classData };
+                        
+                        Object.entries(pendingSyncData.classData).forEach(([className, classInfo]) => {
+                            if (!mergedClassData[className]) {
+                                mergedClassData[className] = classInfo;
+                            }
+                        });
+                        
+                        const mergedRecordData = { ...recordData };
+                        
+                        Object.entries(pendingSyncData.recordData).forEach(([className, records]) => {
+                            if (!mergedRecordData[className]) {
+                                mergedRecordData[className] = records;
+                            } else {
+                                const existingIds = new Set(mergedRecordData[className].map(r => r.id));
+                                const newRecords = records.filter(r => !existingIds.has(r.id));
+                                mergedRecordData[className] = [...mergedRecordData[className], ...newRecords].slice(0, 15);
+                            }
+                        });
+                        
+                        classData = mergedClassData;
+                        recordData = mergedRecordData;
+                        alert('✅ 数据合并完成');
+                    }
+                    
+                    saveData();
+                    
+                    syncInputArea.style.display = "none";
+                    syncConfirmArea.style.display = "none";
+                    syncKeyInput.value = "";
+                    pendingSyncData = null;
+                    
+                    renderClassTabs();
+                    checkClassExists();
+                    renderStudentList();
+                    updateStats();
+                    checkReminder();
+                    renderRecordTabs();
+                    renderRandomPanel();
+                    
+                } catch (error) {
+                    alert('❌ 同步失败：' + error.message);
+                }
+            }
+
+            // ========== 事件绑定 ==========
+            function attachEvents() {
+                // 文件上传
+                document.querySelector('.file-upload-btn')?.addEventListener('click', (e) => { 
+                    e.preventDefault(); 
+                    excelFile.click(); 
+                });
+                
+                excelFile.addEventListener("change", function() { 
+                    fileName.textContent = this.files?.[0]?.name || "未选择文件"; 
+                });
+                
+                // 班级管理
+                addClassBtn.addEventListener("click", addClass);
+                
+                classTabs.addEventListener("click", (e) => { 
+                    if (e.target.classList.contains("class-tab")) { 
+                        currentClass = e.target.dataset.class; 
+                        renderClassTabs(); 
+                        renderStudentList(); 
+                        updateStats(); 
+                        checkReminder(); 
+                        renderRandomPanel(); 
+                        clearAllSelections(); 
+                    } 
+                });
+                
+                // 学生管理
+                studentName.addEventListener("keypress", (e) => { 
+                    if (e.key === "Enter") addStudent(); 
+                });
+                
+                addStudentBtn.addEventListener("click", addStudent);
+                importExcelBtn.addEventListener("click", importExcel);
+                exportExcelBtn.addEventListener("click", exportExcel);
+                resetBtn.addEventListener("click", resetClass);
+                clearAllBtn.addEventListener("click", clearAll);
+                
+                // 搜索
+                searchNoRecite.addEventListener("input", renderStudentList);
+                searchQueue.addEventListener("input", renderStudentList);
+                searchDone.addEventListener("input", renderStudentList);
+                
+                // 任务结束
+                endTaskBtn.addEventListener("click", endTask);
+                clearRecordsBtn.addEventListener("click", clearRecords);
+                
+                // 随机抽取
+                doRandomBtn.addEventListener("click", doRandom);
+                replaceByRandomBtn.addEventListener("click", replaceNoReciteByDrawn);
+                clearDrawnBtn.addEventListener("click", clearDrawn);
+                
+                // 同步
+                generateSyncKeyBtn.addEventListener("click", generateSyncKey);
+                
+                showSyncInputBtn.addEventListener("click", () => {
+                    syncInputArea.style.display = "block";
+                    syncKeyInput.focus();
+                });
+                
+                cancelSyncBtn.addEventListener("click", () => {
+                    syncInputArea.style.display = "none";
+                    syncKeyInput.value = "";
+                    syncConfirmArea.style.display = "none";
+                    pendingSyncData = null;
+                });
+                
+                importSyncKeyBtn.addEventListener("click", parseSyncKey);
+                
+                cancelConfirmSync.addEventListener("click", () => {
+                    syncConfirmArea.style.display = "none";
+                    pendingSyncData = null;
+                });
+                
+                confirmOverwriteSync.addEventListener("click", () => applySyncData('overwrite'));
+                confirmMergeSync.addEventListener("click", () => applySyncData('merge'));
+
+                // 批量操作
+                document.addEventListener('change', (e) => {
+                    if (e.target.id === 'checkAllNoRecite') {
+                        handleCheckAll('noRecite', e.target.checked);
+                    } else if (e.target.id === 'checkAllQueue') {
+                        handleCheckAll('queue', e.target.checked);
+                    } else if (e.target.id === 'checkAllDone') {
+                        handleCheckAll('done', e.target.checked);
+                    }
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('batch-to-queue')) {
+                        batchTransfer('noRecite', 'queue');
+                    } else if (e.target.classList.contains('batch-to-reciting')) {
+                        const type = e.target.dataset.type;
+                        batchTransfer(type, 'reciting');
+                    } else if (e.target.classList.contains('batch-to-done')) {
+                        const type = e.target.dataset.type;
+                        batchTransfer(type, 'done');
+                    } else if (e.target.classList.contains('batch-to-norecite')) {
+                        const type = e.target.dataset.type;
+                        batchTransfer(type, 'noRecite');
+                    } else if (e.target.classList.contains('batch-delete')) {
+                        batchDelete(e.target.dataset.type);
+                    }
+                });
+            }
+
+            // ========== 初始化 ==========
+            function init() {
+                renderClassTabs();
+                checkClassExists();
+                renderStudentList();
+                updateStats();
+                checkReminder();
+                renderRecordTabs();
+                renderRecordContent();
+                attachEvents();
+                if (currentClass) renderRandomPanel();
+            }
+            
+            init();
+        })();
+    </script>
+</body>
+</html>
